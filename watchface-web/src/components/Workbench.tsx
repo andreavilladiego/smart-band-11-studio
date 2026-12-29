@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { ImagePlus, LoaderCircle, Plus, WandSparkles } from 'lucide-react';
 import { suggestLayoutForWallpaper } from '../media/layoutEngine';
@@ -25,20 +26,20 @@ export function Workbench({ onPick, importing, onOpenWorkshop }: WorkbenchProps)
     try {
       const suggestion = await suggestLayoutForWallpaper(active);
       if (!suggestion) {
-        notify('当前画面尚未就绪，请稍后再试', 'error');
+        notify('La imagen todavía no está lista. Inténtalo de nuevo en unos momentos.', 'error');
         return;
       }
       dispatch({ type: 'applyLayout', id: active.id, suggestion });
-      notify(`构图分析已应用：${suggestion.explanation}`, 'success');
+      notify(`Análisis de composición aplicado: ${suggestion.explanation}`, 'success');
     } catch {
-      notify('构图分析失败，请重试', 'error');
+      notify('No se pudo analizar la composición. Inténtalo nuevamente.', 'error');
     } finally {
       setLayoutBusy(false);
     }
   };
 
   return (
-    <section className="workbench" aria-label="表盘设计工作台">
+    <section className="workbench" aria-label="Área de diseño de esferas">
       <WallpaperRail onPick={onPick} importing={importing} onOpenWorkshop={onOpenWorkshop} />
 
       {active ? (
@@ -51,15 +52,17 @@ export function Workbench({ onPick, importing, onOpenWorkshop }: WorkbenchProps)
           <span className="empty-art" aria-hidden="true">
             <ImagePlus size={28} />
           </span>
-          <h2>还没有壁纸，导入素材或直接用模板创作</h2>
+          <h2>Aún no tienes una imagen de fondo</h2>
           <p>
-            拖入文件或打开程序化模板工坊。图片、GIF、短视频与 Canvas 2D 动态模板都只在浏览器本地处理，不会上传到任何服务器。
+            Importa tus fotografías, GIF o videos, o utiliza nuestros diseños
+            prediseñados. Todos los archivos se procesan localmente en tu
+            navegador y no se envían a ningún servidor.
           </p>
           <div className="empty-tags">
             <span>PNG / JPG / WebP</span>
-            <span>GIF 动图</span>
+            <span>GIF animados</span>
             <span>MP4 / WebM / MOV</span>
-            <span>4 套程序化动态模板</span>
+            <span>4 plantillas dinámicas</span>
           </div>
           <div className="empty-actions">
             <button type="button" className="btn btn-primary" onClick={onPick} disabled={importing}>
@@ -68,11 +71,11 @@ export function Workbench({ onPick, importing, onOpenWorkshop }: WorkbenchProps)
               ) : (
                 <Plus size={16} aria-hidden="true" />
               )}
-              {importing ? '正在本地解析…' : '选择素材'}
+              {importing ? 'Procesando archivo...' : 'Seleccionar archivo'}
             </button>
             <button type="button" className="btn btn-secondary" onClick={onOpenWorkshop}>
               <WandSparkles size={16} aria-hidden="true" />
-              程序化模板创作
+              Crear con plantillas
             </button>
           </div>
         </div>
