@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import {
   CalendarDays,
@@ -39,15 +40,15 @@ interface StylePanelProps {
 }
 
 const POSITION_OPTIONS: Array<SegmentedOption<TextPosition>> = [
-  { value: 'top', label: '顶部' },
-  { value: 'center', label: '居中' },
-  { value: 'bottom', label: '底部' },
+  { value: 'top', label: 'Arriba' },
+  { value: 'center', label: 'Centro' },
+  { value: 'bottom', label: 'Abajo' },
 ];
 
 const SIZE_OPTIONS: Array<SegmentedOption<TimeSize>> = [
-  { value: 'sm', label: '小' },
-  { value: 'md', label: '中' },
-  { value: 'lg', label: '大' },
+  { value: 'sm', label: 'Pequeño' },
+  { value: 'md', label: 'Mediano' },
+  { value: 'lg', label: 'Grande' },
 ];
 
 const FORMAT_OPTIONS: Array<SegmentedOption<DateFormat>> = (
@@ -68,22 +69,24 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
   const updateTime = (patch: Partial<TimeStyle>) => {
     dispatch({ type: 'updateTime', id: active.id, patch });
   };
+
   const updateDate = (patch: Partial<DateStyle>) => {
     dispatch({ type: 'updateDate', id: active.id, patch });
   };
+
   const updateAod = (patch: Partial<AodConfig>) => {
     dispatch({ type: 'updateAod', id: active.id, patch });
   };
 
   const handleResetStyle = () => {
     dispatch({ type: 'resetStyle', id: active.id });
-    notify('已重置当前壁纸的文字与 AOD 样式', 'info');
+    notify('Se restablecieron los estilos de texto y AOD de este fondo.', 'info');
   };
 
   return (
-    <section className="inspector-card" aria-label="主屏文字与息屏设置">
+    <section className="inspector-card" aria-label="Configuración de texto y pantalla siempre encendida">
       <div className="inspector-tabs">
-        <div className="tab-group" role="tablist" aria-label="样式设置">
+        <div className="tab-group" role="tablist" aria-label="Configuración de estilos">
           <button
             type="button"
             role="tab"
@@ -92,8 +95,9 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
             onClick={() => setTab('text')}
           >
             <Type size={14} aria-hidden="true" />
-            主屏文字
+            Pantalla principal
           </button>
+
           <button
             type="button"
             role="tab"
@@ -102,16 +106,19 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
             onClick={() => setTab('aod')}
           >
             <MoonStar size={14} aria-hidden="true" />
-            息屏 AOD
-            {!masterOn && <span className="tab-off-dot" title="AOD 总开关已关闭" />}
+            Pantalla AOD
+            {!masterOn && (
+              <span className="tab-off-dot" title="La función AOD está desactivada" />
+            )}
           </button>
         </div>
+
         <button
           type="button"
           className="icon-btn"
           onClick={handleResetStyle}
-          title="重置当前壁纸的文字与 AOD 样式"
-          aria-label="重置当前壁纸的文字与 AOD 样式"
+          title="Restablecer estilos de este fondo"
+          aria-label="Restablecer estilos de este fondo"
         >
           <RotateCcw size={15} aria-hidden="true" />
         </button>
@@ -124,11 +131,12 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
               <div className="ai-palette-copy">
                 <span className="ai-badge">
                   <Sparkles size={12} aria-hidden="true" />
-                  构图分析
+                  Análisis inteligente
                 </span>
-                <strong>智能构图与避让</strong>
-                <span>纹理避让与可读性分析 · WCAG 对比度配色</span>
+                <strong>Composición inteligente</strong>
+                <span>Análisis del fondo, legibilidad y contraste de colores.</span>
               </div>
+
               <button
                 type="button"
                 className="btn btn-dark btn-xs"
@@ -140,13 +148,13 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                 ) : (
                   <Sparkles size={13} aria-hidden="true" />
                 )}
-                {layoutBusy ? '分析中…' : '一键构图'}
+                {layoutBusy ? 'Analizando...' : 'Aplicar diseño'}
               </button>
             </div>
 
             {active.aiNote && (
               <div className="ai-layout-note" role="status">
-                <span className="ai-layout-note-tag">构图说明</span>
+                <span className="ai-layout-note-tag">Descripción del diseño</span>
                 <p title={active.aiNote}>{active.aiNote}</p>
               </div>
             )}
@@ -157,47 +165,54 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                   <span className="mini-icon" aria-hidden="true">
                     <Clock3 size={14} />
                   </span>
-                  <h3>时间</h3>
-                  <span className="section-preview">{time.showSeconds ? 'HH:mm:ss' : 'HH:mm'}</span>
+                  <h3>Hora</h3>
+                  <span className="section-preview">
+                    {time.showSeconds ? 'HH:mm:ss' : 'HH:mm'}
+                  </span>
                 </div>
+
                 <Toggle
                   checked={time.enabled}
                   onChange={(enabled) => updateTime({ enabled })}
-                  label="显示主屏时间"
+                  label="Mostrar hora"
                 />
               </div>
+
               <div className={`section-body ${time.enabled ? '' : 'is-disabled'}`}>
                 <div className="field-row">
-                  <span className="field-label">位置</span>
+                  <span className="field-label">Posición</span>
                   <Segmented
                     size="sm"
-                    ariaLabel="时间位置"
+                    ariaLabel="Posición de la hora"
                     options={POSITION_OPTIONS}
                     value={time.position}
                     onChange={(position) => updateTime({ position })}
                   />
                 </div>
+
                 <div className="field-row">
-                  <span className="field-label">字号</span>
+                  <span className="field-label">Tamaño</span>
                   <Segmented
                     size="sm"
-                    ariaLabel="时间字号"
+                    ariaLabel="Tamaño de la hora"
                     options={SIZE_OPTIONS}
                     value={time.size}
                     onChange={(size) => updateTime({ size })}
                   />
                 </div>
+
                 <div className="field-row">
-                  <span className="field-label">颜色</span>
+                  <span className="field-label">Color</span>
                   <ColorPicker
-                    label="时间"
+                    label="Color de la hora"
                     value={time.color}
                     presets={COLOR_PRESETS}
                     onChange={(color) => updateTime({ color })}
                   />
                 </div>
+
                 <div className="field-row">
-                  <span className="field-label">秒数</span>
+                  <span className="field-label">Segundos</span>
                   <button
                     type="button"
                     className={`chip-check ${time.showSeconds ? 'is-on' : ''}`}
@@ -207,7 +222,7 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                     <span className="chip-check-box">
                       {time.showSeconds && <Check size={11} aria-hidden="true" />}
                     </span>
-                    显示秒数（模拟时间跳动）
+                    Mostrar segundos
                   </button>
                 </div>
               </div>
@@ -219,40 +234,46 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                   <span className="mini-icon mini-icon-warm" aria-hidden="true">
                     <CalendarDays size={14} />
                   </span>
-                  <h3>日期</h3>
-                  <span className="section-preview">{formatDateText(new Date(), date.format)}</span>
+                  <h3>Fecha</h3>
+                  <span className="section-preview">
+                    {formatDateText(new Date(), date.format)}
+                  </span>
                 </div>
+
                 <Toggle
                   checked={date.enabled}
                   onChange={(enabled) => updateDate({ enabled })}
-                  label="显示主屏日期"
+                  label="Mostrar fecha"
                 />
               </div>
+
               <div className={`section-body ${date.enabled ? '' : 'is-disabled'}`}>
                 <div className="field-row">
-                  <span className="field-label">位置</span>
+                  <span className="field-label">Posición</span>
                   <Segmented
                     size="sm"
-                    ariaLabel="日期位置"
+                    ariaLabel="Posición de la fecha"
                     options={POSITION_OPTIONS}
                     value={date.position}
                     onChange={(position) => updateDate({ position })}
                   />
                 </div>
+
                 <div className="field-row">
-                  <span className="field-label">格式</span>
+                  <span className="field-label">Formato</span>
                   <Segmented
                     size="sm"
-                    ariaLabel="日期格式"
+                    ariaLabel="Formato de la fecha"
                     options={FORMAT_OPTIONS}
                     value={date.format}
                     onChange={(format) => updateDate({ format })}
                   />
                 </div>
+
                 <div className="field-row">
-                  <span className="field-label">颜色</span>
+                  <span className="field-label">Color</span>
                   <ColorPicker
-                    label="日期"
+                    label="Color de la fecha"
                     value={date.color}
                     presets={COLOR_PRESETS}
                     onChange={(color) => updateDate({ color })}
@@ -267,14 +288,16 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
               <span className="aod-master-icon" aria-hidden="true">
                 <MoonStar size={17} />
               </span>
+
               <div className="aod-master-copy">
-                <strong>息屏显示 AOD</strong>
-                <span>总开关 · 关闭后所有壁纸在息屏时保持黑屏</span>
+                <strong>Pantalla siempre encendida (AOD)</strong>
+                <span>Control general de la visualización con pantalla apagada.</span>
               </div>
+
               <Toggle
                 checked={masterOn}
                 onChange={(enabled) => dispatch({ type: 'setAodMaster', enabled })}
-                label="全局启用息屏显示"
+                label="Activar AOD"
               />
             </div>
 
@@ -283,20 +306,27 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                 <span className="aod-empty-art" aria-hidden="true">
                   <MoonStar size={22} />
                 </span>
-                <strong>AOD 预览已关闭</strong>
-                <p>开启上方总开关后，可为每张壁纸配置纯黑底极简 AOD 显示。</p>
+                <strong>Vista previa AOD desactivada</strong>
+                <p>
+                  Activa el interruptor superior para configurar una pantalla
+                  minimalista con fondo negro.
+                </p>
               </div>
             ) : (
               <>
                 <div className="aod-wallpaper-row">
                   <div>
-                    <strong>当前壁纸参与 AOD</strong>
-                    <span>可逐张开关；整包共用 1 个 AOD 屏，导出取第一张启用壁纸的参数</span>
+                    <strong>Incluir este fondo en AOD</strong>
+                    <span>
+                      Cada fondo puede activarse individualmente. El paquete
+                      utiliza la configuración del primer fondo habilitado.
+                    </span>
                   </div>
+
                   <Toggle
                     checked={aod.enabled}
                     onChange={(enabled) => updateAod({ enabled })}
-                    label="当前壁纸参与息屏显示"
+                    label="Incluir fondo en AOD"
                   />
                 </div>
 
@@ -307,13 +337,16 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                         <i />
                       </span>
                       <div>
-                        <strong>AOD 预览规范 · 纯黑底极简样式</strong>
-                        <span>仅点亮静态时间与日期，不加载动态壁纸、不显示秒数</span>
+                        <strong>Vista previa AOD: fondo negro</strong>
+                        <span>
+                          Solo muestra la hora y la fecha estáticas, sin
+                          animaciones ni segundos.
+                        </span>
                       </div>
                     </div>
 
                     <div className="field-row">
-                      <span className="field-label">显示内容</span>
+                      <span className="field-label">Contenido</span>
                       <div className="chip-row">
                         <button
                           type="button"
@@ -324,8 +357,9 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                           <span className="chip-check-box">
                             {aod.showTime && <Check size={11} aria-hidden="true" />}
                           </span>
-                          时间
+                          Hora
                         </button>
+
                         <button
                           type="button"
                           className={`chip-check ${aod.showDate ? 'is-on' : ''}`}
@@ -335,15 +369,15 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                           <span className="chip-check-box">
                             {aod.showDate && <Check size={11} aria-hidden="true" />}
                           </span>
-                          日期
+                          Fecha
                         </button>
                       </div>
                     </div>
 
                     <div className="field-row">
-                      <span className="field-label">文字颜色</span>
+                      <span className="field-label">Color del texto</span>
                       <ColorPicker
-                        label="AOD 文字"
+                        label="Texto AOD"
                         value={aod.color}
                         presets={AOD_COLOR_PRESETS}
                         onChange={(color) => updateAod({ color })}
@@ -351,7 +385,7 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                     </div>
 
                     <div className="field-row field-row-range">
-                      <span className="field-label">时间 Y</span>
+                      <span className="field-label">Posición hora Y</span>
                       <input
                         type="range"
                         className="range"
@@ -359,14 +393,16 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                         max={440}
                         step={4}
                         value={aod.timeY}
-                        aria-label="AOD 时间 Y 偏移"
-                        onChange={(event) => updateAod({ timeY: Number(event.target.value) })}
+                        aria-label="Posición vertical de la hora AOD"
+                        onChange={(event) =>
+                          updateAod({ timeY: Number(event.target.value) })
+                        }
                       />
                       <span className="range-value">{aod.timeY}</span>
                     </div>
 
                     <div className="field-row field-row-range">
-                      <span className="field-label">日期 Y</span>
+                      <span className="field-label">Posición fecha Y</span>
                       <input
                         type="range"
                         className="range"
@@ -374,41 +410,52 @@ export function StylePanel({ layoutBusy, onSmartLayout }: StylePanelProps) {
                         max={460}
                         step={4}
                         value={aod.dateY}
-                        aria-label="AOD 日期 Y 偏移"
-                        onChange={(event) => updateAod({ dateY: Number(event.target.value) })}
+                        aria-label="Posición vertical de la fecha AOD"
+                        onChange={(event) =>
+                          updateAod({ dateY: Number(event.target.value) })
+                        }
                       />
                       <span className="range-value">{aod.dateY}</span>
                     </div>
 
                     <div className="field-row">
-                      <span className="field-label">底图</span>
+                      <span className="field-label">Fondo</span>
                       <div className="chip-row">
                         <button
                           type="button"
                           className={`chip-check ${aod.bgMode === 'black' ? 'is-on' : ''}`}
                           aria-pressed={aod.bgMode === 'black'}
                           onClick={() =>
-                            updateAod({ bgMode: aod.bgMode === 'black' ? 'none' : 'black' })
+                            updateAod({
+                              bgMode: aod.bgMode === 'black' ? 'none' : 'black',
+                            })
                           }
                         >
                           <span className="chip-check-box">
-                            {aod.bgMode === 'black' && <Check size={11} aria-hidden="true" />}
+                            {aod.bgMode === 'black' && (
+                              <Check size={11} aria-hidden="true" />
+                            )}
                           </span>
-                          纯黑底图（+431KB）
+                          Fondo negro (+431 KB)
                         </button>
                       </div>
                     </div>
                   </div>
                 ) : (
                   <div className="aod-wallpaper-off">
-                    <strong>此壁纸已退出 AOD</strong>
-                    <p>切换到息屏预览时会保持黑屏。重新开启后即可继续使用当前 AOD 配置。</p>
+                    <strong>Este fondo no está incluido en AOD</strong>
+                    <p>
+                      La pantalla permanecerá negra cuando esté apagada.
+                      Puedes volver a activar esta opción cuando quieras.
+                    </p>
                   </div>
                 )}
 
                 <p className="aod-note">
                   <Info size={12} aria-hidden="true" />
-                  导出时写入真二进制 AOD 子工程（Shape=30/32，AOD 屏不运行 Lua）；总开关开启且至少一张壁纸启用时，整包共用 1 个 AOD 屏，参数取第一张启用 AOD 的壁纸。
+                  La exportación utiliza un subproyecto AOD binario. El paquete
+                  comparte una pantalla AOD y utiliza los parámetros del primer
+                  fondo habilitado. La pantalla AOD no ejecuta animaciones Lua.
                 </p>
               </>
             )}
