@@ -1,8 +1,10 @@
+
 import { DEFAULT_TRIM_LIMIT } from './constants';
 import { defaultCrop } from './crop';
 import type {
   AodConfig,
   DateStyle,
+  ImageAdjustments,
   MediaAsset,
   TimeStyle,
   Wallpaper,
@@ -13,6 +15,15 @@ export function makeId(prefix = 'id'): string {
     return `${prefix}_${crypto.randomUUID()}`;
   }
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function createDefaultImageAdjustments(): ImageAdjustments {
+  return {
+    rotation: 0,
+    brightness: 100,
+    contrast: 100,
+    saturation: 100,
+  };
 }
 
 export function createDefaultTimeStyle(): TimeStyle {
@@ -77,5 +88,8 @@ export function createWallpaperFromAsset(
     },
     aod: { ...createDefaultAod(), ...overrides.aod },
     thumbnail,
+    ...(asset.kind === 'image'
+      ? { imageAdjustments: createDefaultImageAdjustments() }
+      : {}),
   };
 }
