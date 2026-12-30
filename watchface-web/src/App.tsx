@@ -1,13 +1,17 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DropOverlay } from './components/DropOverlay';
 import { ExportModal } from './components/ExportModal';
 import { FaceInspector, type FaceInspectInput } from './components/FaceInspector';
 import { Header, type WorkspaceMode } from './components/Header';
+import { PhotoEditor } from './components/PhotoEditor';
 import { ProceduralWorkshop } from './components/ProceduralWorkshop';
 import { Simulator } from './components/Simulator';
 import { Workbench } from './components/Workbench';
 import { ACCEPTED_INPUT } from './domain/constants';
+import type { Wallpaper } from './domain/types';
 import { detectAssetKind, importFiles } from './media/importMedia';
+import { evictMedia } from './media/mediaCache';
 import { useToast } from './state/ToastContext';
 import { useWorkshop } from './state/WorkshopContext';
 
@@ -15,34 +19,68 @@ export default function App() {
   const { state, dispatch } = useWorkshop();
   const { notify } = useToast();
   const inputRef = useRef<HTMLInputElement | null>(null);
+
   const [mode, setMode] = useState<WorkspaceMode>('workshop');
   const [exportOpen, setExportOpen] = useState(false);
   const [workshopOpen, setWorkshopOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [importing, setImporting] = useState(false);
   const [inspectInput, setInspectInput] = useState<FaceInspectInput | null>(null);
+  const [photoQueue, setPhotoQueue] = useState<Wallpaper[]>([]);
+
+  const activePhoto = photoQueue[0] ?? null;
 
   const handleFiles = useCallback(
     async (incoming: File[]) => {
       if (!incoming.length || importing) return;
 
-      const supported = incoming.filter((file) => detectAssetKind(file) !== null);
+      const supported = incoming.filter(
+        (file) => detectAssetKind(file) !== null,
+      );
+
       const skipped = incoming.length - supported.length;
+
       if (!supported.length) {
         notify('仅支持 PNG / JPG / WebP / GIF / MP4 / WebM / MOV 素材', 'error');
         return;
       }
 
       setImporting(true);
+
       try {
         const { wallpapers, errors } = await importFiles(supported);
-        if (wallpapers.length > 0) {
-          dispatch({ type: 'addWallpapers', wallpapers });
-          notify(`已导入 ${wallpapers.length} 个素材，全部在本地处理完成`, 'success');
+
+        const photoWallpapers = wallpapers.filter(
+          (wallpaper) => wallpaper.asset.kind === 'image',
+        );
+
+        const otherWallpapers = wallpapers.filter(
+          (wallpaper) => wallpaper.asset.kind !== 'image',
+        );
+
+        if (otherWallpapers.length > 0) {
+          dispatch({
+            type: 'addWallpapers',
+            wallpapers: otherWallpapers,
+          });
+
+          notify(
+            `已导入 ${otherWallpapers.length} 个 GIF / 视频素材`,
+            'success',
+          );
         }
+
+        if (photoWallpapers.length > 0) {
+          setPhotoQueue((current) => [
+            ...current,
+            ...photoWallpapers,
+          ]);
+        }
+
         if (skipped > 0) {
-          notify(`已跳过 ${skipped} 个不支持的文件`, 'info');
+          notify(`已跳过 ${skipped} 个不支持的 archivos`, 'info');
         }
+
         errors.forEach((error) => notify(error, 'error'));
       } catch {
         notify('导入素材时发生错误，请重试', 'error');
@@ -53,9 +91,31 @@ export default function App() {
     [dispatch, importing, notify],
   );
 
-  // 工坊模式下拖入图片 / 视频素材；体检器模式下由 FaceInspector 接管 .face 拖放。
+  const handleConfirmPhoto = useCallback(
+    (wallpaper: Wallpaper) => {
+      dispatch({
+        type: 'addWallpapers',
+        wallpapers: [wallpaper],
+      });
+
+      setPhotoQueue((current) => current.slice(1));
+      notify('Foto agregada correctamente', 'success');
+    },
+    [dispatch, notify],
+  );
+
+  const handleCancelPhoto = useCallback(() => {
+    if (activePhoto) {
+      evictMedia(activePhoto.asset.url);
+    }
+
+    setPhotoQueue((current) => current.slice(1));
+  }, [activePhoto]);
+
+  // En el modo inspector, FaceInspector gestiona sus propios archivos .face.
   useEffect(() => {
     if (mode !== 'workshop') return;
+
     let depth = 0;
 
     const hasFiles = (event: DragEvent) =>
@@ -67,28 +127,43 @@ export default function App() {
       depth += 1;
       setDragActive(true);
     };
+
     const handleOver = (event: DragEvent) => {
       if (!hasFiles(event)) return;
       event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'copy';
+      }
     };
+
     const handleLeave = () => {
       depth = Math.max(0, depth - 1);
-      if (depth === 0) setDragActive(false);
+
+      if (depth === 0) {
+        setDragActive(false);
+      }
     };
+
     const handleDrop = (event: DragEvent) => {
       if (!hasFiles(event)) return;
+
       event.preventDefault();
       depth = 0;
       setDragActive(false);
+
       const files = Array.from(event.dataTransfer?.files ?? []);
-      if (files.length) void handleFiles(files);
+
+      if (files.length) {
+        void handleFiles(files);
+      }
     };
 
     window.addEventListener('dragenter', handleEnter);
     window.addEventListener('dragover', handleOver);
     window.addEventListener('dragleave', handleLeave);
     window.addEventListener('drop', handleDrop);
+
     return () => {
       window.removeEventListener('dragenter', handleEnter);
       window.removeEventListener('dragover', handleOver);
@@ -107,22 +182,28 @@ export default function App() {
       notify('请先添加壁纸', 'info');
       return;
     }
+
     setExportOpen(true);
   }, [notify, state.wallpapers.length]);
+
   const closeExport = useCallback(() => setExportOpen(false), []);
   const openWorkshop = useCallback(() => setWorkshopOpen(true), []);
   const closeWorkshop = useCallback(() => setWorkshopOpen(false), []);
 
-  const handleInspectFromExport = useCallback((bytes: Uint8Array, fileName: string) => {
-    setInspectInput({
-      bytes,
-      fileName,
-      source: 'export',
-      id: Date.now(),
-    });
-    setExportOpen(false);
-    setMode('inspector');
-  }, []);
+  const handleInspectFromExport = useCallback(
+    (bytes: Uint8Array, fileName: string) => {
+      setInspectInput({
+        bytes,
+        fileName,
+        source: 'export',
+        id: Date.now(),
+      });
+
+      setExportOpen(false);
+      setMode('inspector');
+    },
+    [],
+  );
 
   const backToWorkshop = useCallback(() => setMode('workshop'), []);
 
@@ -137,7 +218,11 @@ export default function App() {
 
       <main className="workspace" hidden={mode !== 'workshop'}>
         <Simulator isActive={mode === 'workshop'} />
-        <Workbench onPick={openPicker} importing={importing} onOpenWorkshop={openWorkshop} />
+        <Workbench
+          onPick={openPicker}
+          importing={importing}
+          onOpenWorkshop={openWorkshop}
+        />
       </main>
 
       <FaceInspector
@@ -159,13 +244,35 @@ export default function App() {
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
           event.target.value = '';
-          if (files.length) void handleFiles(files);
+
+          if (files.length) {
+            void handleFiles(files);
+          }
         }}
       />
 
-      {dragActive && mode === 'workshop' && <DropOverlay importing={importing} />}
-      {exportOpen && <ExportModal onClose={closeExport} onInspect={handleInspectFromExport} />}
-      {workshopOpen && <ProceduralWorkshop onClose={closeWorkshop} />}
+      {dragActive && mode === 'workshop' && (
+        <DropOverlay importing={importing} />
+      )}
+
+      {activePhoto && (
+        <PhotoEditor
+          wallpaper={activePhoto}
+          onConfirm={handleConfirmPhoto}
+          onCancel={handleCancelPhoto}
+        />
+      )}
+
+      {exportOpen && (
+        <ExportModal
+          onClose={closeExport}
+          onInspect={handleInspectFromExport}
+        />
+      )}
+
+      {workshopOpen && (
+        <ProceduralWorkshop onClose={closeWorkshop} />
+      )}
     </div>
   );
 }
