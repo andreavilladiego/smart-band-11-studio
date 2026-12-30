@@ -18,6 +18,7 @@ function normalizeOptions(options: FrameSequenceOptions): { fps: number; duratio
   return { fps, duration: frameCount / fps, frameCount };
 }
 
+
 function drawCroppedToCanvas(
   ctx: CanvasRenderingContext2D,
   source: CanvasImageSource,
@@ -28,9 +29,70 @@ function drawCroppedToCanvas(
   const sy = crop.y * asset.height;
   const sw = Math.max(1, crop.w * asset.width);
   const sh = Math.max(1, crop.h * asset.height);
+
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+  // Los ajustes fotográficos solo se aplican a imágenes estáticas.
+  if (asset.kind !== 'image') {
+    ctx.drawImage(
+      source,
+      sx,
+      sy,
+      sw,
+      sh,
+      0,
+      0,
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT,
+    );
+    return;
+  }
+
+  const adjustments = wallpaper.imageAdjustments;
+  const rotation = adjustments?.rotation ?? 0;
+  const brightness = adjustments?.brightness ?? 100;
+  const contrast = adjustments?.contrast ?? 100;
+  const saturation = adjustments?.saturation ?? 100;
+
+  ctx.save();
+
+  ctx.filter = [
+    `brightness(${brightness}%)`,
+    `contrast(${contrast}%)`,
+    `saturate(${saturation}%)`,
+  ].join(' ');
+
+  ctx.translate(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+  ctx.rotate((rotation * Math.PI) / 180);
+
+  if (rotation === 90 || rotation === 270) {
+    ctx.drawImage(
+      source,
+      sx,
+      sy,
+      sw,
+      sh,
+      -SCREEN_HEIGHT / 2,
+      -SCREEN_WIDTH / 2,
+      SCREEN_HEIGHT,
+      SCREEN_WIDTH,
+    );
+  } else {
+    ctx.drawImage(
+      source,
+      sx,
+      sy,
+      sw,
+      sh,
+      -SCREEN_WIDTH / 2,
+      -SCREEN_HEIGHT / 2,
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT,
+    );
+  }
+
+  ctx.restore();
 }
 
 function waitMediaEvent(
