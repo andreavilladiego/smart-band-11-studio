@@ -25,16 +25,17 @@ function drawCroppedToCanvas(
   wallpaper: Wallpaper,
 ): void {
   const { asset, crop } = wallpaper;
-  const sx = crop.x * asset.width;
-  const sy = crop.y * asset.height;
-  const sw = Math.max(1, crop.w * asset.width);
-  const sh = Math.max(1, crop.h * asset.height);
 
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 
-  // Los ajustes fotográficos solo se aplican a imágenes estáticas.
+  // Los GIF y videos conservan su comportamiento original.
   if (asset.kind !== 'image') {
+    const sx = crop.x * asset.width;
+    const sy = crop.y * asset.height;
+    const sw = Math.max(1, crop.w * asset.width);
+    const sh = Math.max(1, crop.h * asset.height);
+
     ctx.drawImage(
       source,
       sx,
@@ -46,55 +47,70 @@ function drawCroppedToCanvas(
       SCREEN_WIDTH,
       SCREEN_HEIGHT,
     );
+
     return;
   }
 
   const adjustments = wallpaper.imageAdjustments;
+
   const rotation = adjustments?.rotation ?? 0;
   const brightness = adjustments?.brightness ?? 100;
   const contrast = adjustments?.contrast ?? 100;
   const saturation = adjustments?.saturation ?? 100;
 
-  ctx.save();
+  const isSideways = rotation === 90 || rotation === 270;
 
-  ctx.filter = [
+  const rotatedWidth = isSideways ? asset.height : asset.width;
+  const rotatedHeight = isSideways ? asset.width : asset.height;
+
+  const rotatedCanvas = document.createElement('canvas');
+  rotatedCanvas.width = rotatedWidth;
+  rotatedCanvas.height = rotatedHeight;
+
+  const rotatedCtx = rotatedCanvas.getContext('2d');
+
+  if (!rotatedCtx) {
+    return;
+  }
+
+  rotatedCtx.save();
+
+  rotatedCtx.translate(rotatedWidth / 2, rotatedHeight / 2);
+  rotatedCtx.rotate((rotation * Math.PI) / 180);
+
+  rotatedCtx.filter = [
     `brightness(${brightness}%)`,
     `contrast(${contrast}%)`,
     `saturate(${saturation}%)`,
   ].join(' ');
 
-  ctx.translate(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
-  ctx.rotate((rotation * Math.PI) / 180);
+  rotatedCtx.drawImage(
+    source,
+    -asset.width / 2,
+    -asset.height / 2,
+    asset.width,
+    asset.height,
+  );
 
-  if (rotation === 90 || rotation === 270) {
-    ctx.drawImage(
-      source,
-      sx,
-      sy,
-      sw,
-      sh,
-      -SCREEN_HEIGHT / 2,
-      -SCREEN_WIDTH / 2,
-      SCREEN_HEIGHT,
-      SCREEN_WIDTH,
-    );
-  } else {
-    ctx.drawImage(
-      source,
-      sx,
-      sy,
-      sw,
-      sh,
-      -SCREEN_WIDTH / 2,
-      -SCREEN_HEIGHT / 2,
-      SCREEN_WIDTH,
-      SCREEN_HEIGHT,
-    );
-  }
+  rotatedCtx.restore();
 
-  ctx.restore();
+  const sx = crop.x * rotatedWidth;
+  const sy = crop.y * rotatedHeight;
+  const sw = Math.max(1, crop.w * rotatedWidth);
+  const sh = Math.max(1, crop.h * rotatedHeight);
+
+  ctx.drawImage(
+    rotatedCanvas,
+    sx,
+    sy,
+    sw,
+    sh,
+    0,
+    0,
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+  );
 }
-
 function waitMediaEvent(
   target: HTMLMediaElement,
   name: string,
