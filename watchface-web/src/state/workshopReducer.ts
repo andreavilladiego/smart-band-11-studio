@@ -1,3 +1,4 @@
+
 import {
   MAX_TRIM_DURATION,
   MIN_TRIM_DURATION,
@@ -9,6 +10,7 @@ import type { LayoutSuggestion } from '../media/layoutEngine';
 import {
   createDefaultAod,
   createDefaultDateStyle,
+  createDefaultImageAdjustments,
   createDefaultTimeStyle,
 } from '../domain/defaults';
 import { defaultCrop } from '../domain/crop';
@@ -16,6 +18,7 @@ import type {
   AodConfig,
   CropRect,
   DateStyle,
+  ImageAdjustments,
   PreviewMode,
   TimeStyle,
   Wallpaper,
@@ -40,6 +43,7 @@ export type WorkshopAction =
   | { type: 'updateTime'; id: string; patch: Partial<TimeStyle> }
   | { type: 'updateDate'; id: string; patch: Partial<DateStyle> }
   | { type: 'updateAod'; id: string; patch: Partial<AodConfig> }
+  | { type: 'updateImageAdjustments'; id: string; patch: Partial<ImageAdjustments> }
   | { type: 'applyLayout'; id: string; suggestion: LayoutSuggestion }
   | { type: 'resetStyle'; id: string }
   | { type: 'setPreviewMode'; mode: PreviewMode }
@@ -171,6 +175,21 @@ export function workshopReducer(state: WorkshopState, action: WorkshopAction): W
         ...wallpaper,
         aod: { ...wallpaper.aod, ...action.patch },
       }));
+    }
+
+    case 'updateImageAdjustments': {
+      return updateWallpaper(state, action.id, (wallpaper) => {
+        if (wallpaper.asset.kind !== 'image') return wallpaper;
+
+        return {
+          ...wallpaper,
+          imageAdjustments: {
+            ...createDefaultImageAdjustments(),
+            ...wallpaper.imageAdjustments,
+            ...action.patch,
+          },
+        };
+      });
     }
 
     case 'applyLayout': {
