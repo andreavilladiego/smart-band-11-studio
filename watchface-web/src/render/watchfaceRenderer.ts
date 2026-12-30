@@ -238,56 +238,60 @@ function drawCroppedFrame(
   const { asset, crop } = wallpaper;
   const adjustments = wallpaper.imageAdjustments;
 
-  const sx = crop.x * asset.width;
-  const sy = crop.y * asset.height;
-  const sw = Math.max(1, crop.w * asset.width);
-  const sh = Math.max(1, crop.h * asset.height);
-
   const rotation = adjustments?.rotation ?? 0;
-  const brightness = adjustments?.brightness ?? 100;
-  const contrast = adjustments?.contrast ?? 100;
-  const saturation = adjustments?.saturation ?? 100;
+  const isSideways = rotation === 90 || rotation === 270;
 
-  ctx.save();
+  const rotatedWidth = isSideways ? asset.height : asset.width;
+  const rotatedHeight = isSideways ? asset.width : asset.height;
 
-  ctx.filter = [
-    `brightness(${brightness}%)`,
-    `contrast(${contrast}%)`,
-    `saturate(${saturation}%)`,
-  ].join(' ');
+  const rotatedCanvas = document.createElement('canvas');
+  rotatedCanvas.width = rotatedWidth;
+  rotatedCanvas.height = rotatedHeight;
 
-  ctx.translate(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
-  ctx.rotate((rotation * Math.PI) / 180);
+  const rotatedCtx = rotatedCanvas.getContext('2d');
 
-  if (rotation === 90 || rotation === 270) {
-    ctx.drawImage(
-      source,
-      sx,
-      sy,
-      sw,
-      sh,
-      -SCREEN_HEIGHT / 2,
-      -SCREEN_WIDTH / 2,
-      SCREEN_HEIGHT,
-      SCREEN_WIDTH,
-    );
-  } else {
-    ctx.drawImage(
-      source,
-      sx,
-      sy,
-      sw,
-      sh,
-      -SCREEN_WIDTH / 2,
-      -SCREEN_HEIGHT / 2,
-      SCREEN_WIDTH,
-      SCREEN_HEIGHT,
-    );
+  if (!rotatedCtx) {
+    return;
   }
 
-  ctx.restore();
-}
+  rotatedCtx.save();
 
+  rotatedCtx.translate(rotatedWidth / 2, rotatedHeight / 2);
+  rotatedCtx.rotate((rotation * Math.PI) / 180);
+
+  rotatedCtx.filter = [
+    `brightness(${adjustments?.brightness ?? 100}%)`,
+    `contrast(${adjustments?.contrast ?? 100}%)`,
+    `saturate(${adjustments?.saturation ?? 100}%)`,
+  ].join(' ');
+
+  rotatedCtx.drawImage(
+    source,
+    -asset.width / 2,
+    -asset.height / 2,
+    asset.width,
+    asset.height,
+  );
+
+  rotatedCtx.restore();
+
+  const sx = crop.x * rotatedWidth;
+  const sy = crop.y * rotatedHeight;
+  const sw = Math.max(1, crop.w * rotatedWidth);
+  const sh = Math.max(1, crop.h * rotatedHeight);
+
+  ctx.drawImage(
+    rotatedCanvas,
+    sx,
+    sy,
+    sw,
+    sh,
+    0,
+    0,
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+  );
+}
 function drawFallbackScreen(ctx: CanvasRenderingContext2D, mode: PreviewMode, now: Date): void {
   ctx.save();
   if (mode === 'aod') {
