@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RotateCcw,
@@ -18,6 +19,7 @@ import {
   cropZoom,
   dragCrop,
 } from '../domain/crop';
+import { useLanguage } from '../state/LanguageContext';
 
 interface PhotoEditorProps {
   wallpaper: Wallpaper;
@@ -56,6 +58,8 @@ export function PhotoEditor({
   onConfirm,
   onCancel,
 }: PhotoEditorProps) {
+  const { t } = useLanguage();
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -162,7 +166,7 @@ export function PhotoEditor({
     };
 
     image.onerror = () => {
-      setError('No se pudo cargar la fotografía.');
+      setError(t.photoLoadError);
     };
 
     image.src = wallpaper.asset.url;
@@ -172,7 +176,7 @@ export function PhotoEditor({
       image.onerror = null;
       imageRef.current = null;
     };
-  }, [wallpaper.asset.url]);
+  }, [wallpaper.asset.url, t.photoLoadError]);
 
   useEffect(() => {
     drawPreview();
@@ -283,15 +287,15 @@ export function PhotoEditor({
       <div className="photo-editor">
         <header className="photo-editor-header">
           <div>
-            <h2>Editar fotografía</h2>
-            <p>Ajusta tu imagen para la esfera</p>
+            <h2>{t.photoEditorTitle}</h2>
+            <p>{t.photoEditorDescription}</p>
           </div>
 
           <button
             type="button"
             className="photo-editor-icon-button"
             onClick={onCancel}
-            aria-label="Cancelar"
+            aria-label={t.cancel}
           >
             <X size={20} />
           </button>
@@ -315,32 +319,32 @@ export function PhotoEditor({
                 />
               ) : (
                 <div className="photo-editor-loading">
-                  {error || 'Cargando fotografía...'}
+                  {error || t.loadingPhoto}
                 </div>
               )}
 
               <span className="photo-editor-stage-label">
-                212 × 520
+                {SCREEN_WIDTH} × {SCREEN_HEIGHT}
               </span>
             </div>
 
             <p className="photo-editor-hint">
-              Arrastra la fotografía para cambiar el encuadre.
+              {t.dragPhotoHint}
             </p>
           </div>
 
           <div className="photo-editor-controls">
             <section className="photo-editor-section">
-              <h3>Rotación</h3>
+              <h3>{t.rotation}</h3>
 
               <div className="photo-editor-rotation">
                 <button
                   type="button"
                   onClick={() => changeRotation(-1)}
-                  aria-label="Girar a la izquierda"
+                  aria-label={t.rotateLeft}
                 >
                   <RotateCcw size={19} />
-                  Izquierda
+                  {t.left}
                 </button>
 
                 <span>{rotation}°</span>
@@ -348,17 +352,17 @@ export function PhotoEditor({
                 <button
                   type="button"
                   onClick={() => changeRotation(1)}
-                  aria-label="Girar a la derecha"
+                  aria-label={t.rotateRight}
                 >
                   <RotateCw size={19} />
-                  Derecha
+                  {t.right}
                 </button>
               </div>
             </section>
 
             <section className="photo-editor-section">
               <div className="photo-editor-control-heading">
-                <h3>Zoom</h3>
+                <h3>{t.zoom}</h3>
                 <span>{zoom.toFixed(1)}×</span>
               </div>
 
@@ -379,7 +383,7 @@ export function PhotoEditor({
 
             <section className="photo-editor-section">
               <div className="photo-editor-control-heading">
-                <h3><Sun size={16} /> Brillo</h3>
+                <h3><Sun size={16} /> {t.brightness}</h3>
                 <span>{brightness}%</span>
               </div>
 
@@ -396,7 +400,7 @@ export function PhotoEditor({
 
             <section className="photo-editor-section">
               <div className="photo-editor-control-heading">
-                <h3><Contrast size={16} /> Contraste</h3>
+                <h3><Contrast size={16} /> {t.contrast}</h3>
                 <span>{contrast}%</span>
               </div>
 
@@ -413,7 +417,7 @@ export function PhotoEditor({
 
             <section className="photo-editor-section">
               <div className="photo-editor-control-heading">
-                <h3><Palette size={16} /> Saturación</h3>
+                <h3><Palette size={16} /> {t.saturation}</h3>
                 <span>{saturation}%</span>
               </div>
 
@@ -434,7 +438,7 @@ export function PhotoEditor({
               onClick={resetAdjustments}
             >
               <RotateCcw size={16} />
-              Restablecer ajustes
+              {t.resetAdjustments}
             </button>
           </div>
         </div>
@@ -445,7 +449,7 @@ export function PhotoEditor({
             className="photo-editor-cancel"
             onClick={onCancel}
           >
-            Cancelar
+            {t.cancel}
           </button>
 
           <button
@@ -455,7 +459,7 @@ export function PhotoEditor({
             disabled={!imageReady}
           >
             <Check size={17} />
-            Confirmar fotografía
+            {t.confirmPhoto}
           </button>
         </footer>
       </div>
