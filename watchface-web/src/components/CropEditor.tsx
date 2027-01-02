@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useMemo,
@@ -18,7 +19,6 @@ import {
   Timer,
 } from 'lucide-react';
 import {
-  KIND_SHORT_LABELS,
   MAX_ZOOM,
   MAX_TRIM_DURATION,
   MIN_TRIM_DURATION,
@@ -37,6 +37,7 @@ import { findGifFrame, type DecodedGif } from '../media/gif';
 import { loadGifAsset, loadImage } from '../media/mediaCache';
 import { useToast } from '../state/ToastContext';
 import { useWorkshop } from '../state/WorkshopContext';
+import { useLanguage } from '../state/LanguageContext';
 
 const STAGE_PAD = 18;
 
@@ -47,6 +48,43 @@ function rangeStyle(percent: number): CSSProperties {
 export function CropEditor() {
   const { active, dispatch } = useWorkshop();
   const { notify } = useToast();
+  const { language } = useLanguage();
+  const isEnglish = language === 'en';
+
+  const labels = {
+    crop: isEnglish ? 'Free cropping' : 'Libre recorte',
+    reset: isEnglish ? 'Reset composition' : 'Restablecer composición',
+    resetButton: isEnglish ? 'Reset crop' : 'Restablecer recorte',
+    original: isEnglish ? 'Original' : 'Original',
+    loading: isEnglish ? 'Loading media…' : 'Cargando archivo…',
+    cropInstructions: isEnglish
+      ? '212 by 520 crop frame: drag to move, drag the corners to resize, use arrow keys for fine adjustments'
+      : 'Marco de recorte 212 por 520: arrastra para mover, arrastra las esquinas para cambiar el tamaño y usa las flechas para ajustar',
+    zoom: isEnglish ? 'Zoom' : 'Zoom',
+    cropZoom: isEnglish ? 'Crop zoom' : 'Zoom del recorte',
+    procedural: isEnglish ? 'Procedural animated template' : 'Plantilla dinámica procedimental',
+    proceduralDescription: isEnglish
+      ? 'Native Canvas 2D rendering at 212×520, frame by frame. No cropping required. Adjust parameters in the Procedural Workshop and export a unified RGBA frame sequence.'
+      : 'Dibujo nativo en Canvas 2D a 212×520, fotograma a fotograma. No necesita recorte. Ajusta los parámetros en el Taller de plantillas y exporta una secuencia de fotogramas RGBA.',
+    pause: isEnglish ? 'Pause animated preview' : 'Pausar vista previa dinámica',
+    play: isEnglish ? 'Play animated preview' : 'Reproducir vista previa dinámica',
+    pausePreview: isEnglish ? 'Pause preview' : 'Pausar vista previa',
+    playRange: isEnglish ? 'Play selected range' : 'Reproducir intervalo seleccionado',
+    animatedTrim: isEnglish ? 'Animated trimming' : 'Recorte dinámico',
+    looping: isEnglish ? 'Looping preview' : 'Vista previa en bucle',
+    paused: isEnglish ? 'Paused' : 'En pausa',
+    trimStart: isEnglish ? 'Start point' : 'Punto de inicio',
+    trimDuration: isEnglish ? 'Duration' : 'Duración',
+    freeComposition: isEnglish
+      ? 'Free composition, not fixed centering'
+      : 'Composición libre, sin centrado fijo',
+    freeCompositionDescription: isEnglish
+      ? 'Drag the frame to move the view, drag the corners or use the slider to zoom. Estimated file size is calculated after conversion to 212×520.'
+      : 'Arrastra el marco para mover la imagen, utiliza las esquinas o el control deslizante para ampliar. El tamaño estimado se calcula después de convertir a 212×520.',
+    imageLoadError: isEnglish ? 'could not be loaded' : 'no se pudo cargar',
+    gifDecodeError: isEnglish ? 'could not be decoded' : 'no se pudo procesar',
+  };
+
   const [stageRef, stageSize] = useElementSize<HTMLDivElement>();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const playStartRef = useRef(0);
@@ -66,6 +104,7 @@ export function CropEditor() {
     let cancelled = false;
     setImage(null);
     setGif(null);
+
     if (!asset || asset.kind === 'procedural') return;
 
     if (asset.kind === 'image') {
@@ -74,7 +113,9 @@ export function CropEditor() {
           if (!cancelled) setImage(loaded);
         })
         .catch(() => {
-          if (!cancelled) notify(`${asset.name} 加载失败`, 'error');
+          if (!cancelled) {
+            notify(`${asset.name} ${labels.imageLoadError}`, 'error');
+          }
         });
     } else if (asset.kind === 'gif') {
       loadGifAsset(asset)
@@ -82,14 +123,16 @@ export function CropEditor() {
           if (!cancelled) setGif(decoded);
         })
         .catch(() => {
-          if (!cancelled) notify(`${asset.name} 解码失败`, 'error');
+          if (!cancelled) {
+            notify(`${asset.name} ${labels.gifDecodeError}`, 'error');
+          }
         });
     }
 
     return () => {
       cancelled = true;
     };
-  }, [asset, notify]);
+  }, [asset, notify, labels.imageLoadError, labels.gifDecodeError]);
 
   const videoAsset = asset?.kind === 'video' ? asset : null;
   const { videoRef, ready: videoReady } = useVideoPlayer(videoAsset, {
@@ -107,15 +150,18 @@ export function CropEditor() {
 
   useEffect(() => {
     let raf = 0;
+
     const tick = () => {
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
+
       if (canvas && ctx) {
         const current = latestRef.current;
         const size = current.stageSize;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         const targetW = Math.max(1, Math.round(size.width * dpr));
         const targetH = Math.max(1, Math.round(size.height * dpr));
+
         if (canvas.width !== targetW || canvas.height !== targetH) {
           canvas.width = targetW;
           canvas.height = targetH;
@@ -125,6 +171,7 @@ export function CropEditor() {
         ctx.clearRect(0, 0, targetW, targetH);
 
         const wallpaper = current.active;
+
         if (wallpaper && size.width > 1 && size.height > 1) {
           const rect = fitContain(
             size.width,
@@ -138,13 +185,18 @@ export function CropEditor() {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.save();
             ctx.translate(rect.x, rect.y);
-            ctx.scale(rect.w / wallpaper.asset.width, rect.h / wallpaper.asset.height);
+            ctx.scale(
+              rect.w / wallpaper.asset.width,
+              rect.h / wallpaper.asset.height,
+            );
+
             renderProceduralFrame(
               ctx,
               wallpaper.procedural.templateId,
               wallpaper.procedural.params,
               performance.now() / 1000,
             );
+
             ctx.restore();
           } else {
             let source: CanvasImageSource | null = null;
@@ -156,15 +208,25 @@ export function CropEditor() {
                 const trimDuration = Math.max(0.05, wallpaper.trimDuration);
                 const total = wallpaper.asset.duration ?? trimDuration;
                 let time = wallpaper.trimStart;
+
                 if (current.playing) {
-                  const elapsed = ((performance.now() - playStartRef.current) / 1000) % trimDuration;
+                  const elapsed =
+                    ((performance.now() - playStartRef.current) / 1000) %
+                    trimDuration;
+
                   time = wallpaper.trimStart + elapsed;
                 }
-                time = Math.min(Math.max(0, total - 0.001), Math.max(0, time));
+
+                time = Math.min(
+                  Math.max(0, total - 0.001),
+                  Math.max(0, time),
+                );
+
                 source = findGifFrame(current.gif, time).canvas;
               }
             } else {
               const video = videoRef.current;
+
               if (video && video.readyState >= 2 && video.videoWidth > 0) {
                 source = video;
               }
@@ -177,15 +239,18 @@ export function CropEditor() {
           }
         }
       }
+
       raf = requestAnimationFrame(tick);
     };
 
     raf = requestAnimationFrame(tick);
+
     return () => cancelAnimationFrame(raf);
   }, [videoRef]);
 
   const contentRect = useMemo(() => {
     if (!active) return { x: 0, y: 0, w: 0, h: 0 };
+
     return fitContain(
       stageSize.width,
       stageSize.height,
@@ -195,8 +260,12 @@ export function CropEditor() {
     );
   }, [active, stageSize.width, stageSize.height]);
 
-  const beginDrag = (event: ReactPointerEvent<HTMLElement>, mode: CropDragMode) => {
+  const beginDrag = (
+    event: ReactPointerEvent<HTMLElement>,
+    mode: CropDragMode,
+  ) => {
     if (!active || contentRect.w <= 0 || contentRect.h <= 0) return;
+
     event.preventDefault();
     event.stopPropagation();
 
@@ -211,6 +280,7 @@ export function CropEditor() {
     const handleMove = (moveEvent: PointerEvent) => {
       const dx = (moveEvent.clientX - startX) / rect.w;
       const dy = (moveEvent.clientY - startY) / rect.h;
+
       dispatch({
         type: 'updateCrop',
         id,
@@ -233,20 +303,33 @@ export function CropEditor() {
 
   const handleCropKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!active) return;
+
     const step = event.shiftKey ? 0.04 : 0.01;
+
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
       ArrowRight: [step, 0],
       ArrowUp: [0, -step],
       ArrowDown: [0, step],
     };
+
     const move = delta[event.key];
+
     if (!move) return;
+
     event.preventDefault();
+
     dispatch({
       type: 'updateCrop',
       id: active.id,
-      crop: dragCrop(active.crop, 'move', move[0], move[1], active.asset.width, active.asset.height),
+      crop: dragCrop(
+        active.crop,
+        'move',
+        move[0],
+        move[1],
+        active.asset.width,
+        active.asset.height,
+      ),
     });
   };
 
@@ -261,10 +344,12 @@ export function CropEditor() {
   const trimEnd = Math.min(duration, trimStart + trimDuration);
   const minDuration = Math.min(MIN_TRIM_DURATION, duration);
   const maxStartRange = Math.max(0, duration - minDuration);
+
   const maxDuration = Math.max(
     minDuration,
     Math.min(MAX_TRIM_DURATION, duration - trimStart),
   );
+
   const zoom = cropZoom(crop, currentAsset.width, currentAsset.height);
   const zoomPercent = Math.round(zoom * 100);
 
@@ -288,15 +373,25 @@ export function CropEditor() {
     dispatch({
       type: 'updateCrop',
       id: active.id,
-      crop: cropForZoom(active.crop, nextPercent / 100, currentAsset.width, currentAsset.height),
+      crop: cropForZoom(
+        active.crop,
+        nextPercent / 100,
+        currentAsset.width,
+        currentAsset.height,
+      ),
     });
   };
 
   const handleTrimStart = (value: number) => {
     setPlaying(false);
-    // 起点右移超出总时长时，保持终点贴住素材末尾并自动收短截取时长。
+
+    // Si el inicio supera la duración disponible, se mantiene el final del archivo y se reduce el intervalo.
     const nextStart = Math.min(Math.max(0, value), maxStartRange);
-    const nextDuration = Math.max(minDuration, Math.min(trimDuration, duration - nextStart));
+    const nextDuration = Math.max(
+      minDuration,
+      Math.min(trimDuration, duration - nextStart),
+    );
+
     dispatch({
       type: 'updateTrim',
       id: active.id,
@@ -307,6 +402,7 @@ export function CropEditor() {
 
   const handleTrimDuration = (value: number) => {
     setPlaying(false);
+
     dispatch({
       type: 'updateTrim',
       id: active.id,
@@ -315,40 +411,52 @@ export function CropEditor() {
     });
   };
 
-  const startPercent = maxStartRange > 0 ? (trimStart / maxStartRange) * 100 : 0;
+  const startPercent =
+    maxStartRange > 0 ? (trimStart / maxStartRange) * 100 : 0;
+
   const durationPercent =
     maxDuration > minDuration
       ? ((trimDuration - minDuration) / (maxDuration - minDuration)) * 100
       : 100;
 
   return (
-    <section className="crop-card" aria-label="自由裁剪">
+    <section className="crop-card" aria-label={labels.crop}>
       <div className="crop-head">
         <div className="crop-title-group">
           <span className="section-icon" aria-hidden="true">
             <Crop size={15} />
           </span>
+
           <div>
             <div className="crop-title-row">
-              <h2>自由裁剪</h2>
+              <h2>{labels.crop}</h2>
               <span className="ratio-badge">212 : 520</span>
             </div>
+
             <p className="crop-subtitle">
-              {KIND_SHORT_LABELS[currentAsset.kind]} · 原始 {currentAsset.width} ×{' '}
-              {currentAsset.height}
+              {currentAsset.kind === 'image'
+                ? isEnglish ? 'Image' : 'Imagen'
+                : currentAsset.kind === 'gif'
+                  ? 'GIF'
+                  : currentAsset.kind === 'video'
+                    ? isEnglish ? 'Video' : 'Video'
+                    : isEnglish ? 'Template' : 'Plantilla'}
+              {' · '}
+              {labels.original} {currentAsset.width} × {currentAsset.height}
               {isDynamic ? ` · ${duration.toFixed(1)}s` : ''}
             </p>
           </div>
         </div>
+
         {!isProcedural && (
           <button
             type="button"
             className="btn btn-ghost btn-xs"
             onClick={() => dispatch({ type: 'resetCrop', id: active.id })}
-            title="恢复最大居中取景"
+            title={labels.reset}
           >
             <RotateCcw size={13} aria-hidden="true" />
-            重置构图
+            {labels.resetButton}
           </button>
         )}
       </div>
@@ -362,7 +470,7 @@ export function CropEditor() {
         {!mediaReady && (
           <div className="stage-loading" role="status">
             <LoaderCircle size={20} className="spin" aria-hidden="true" />
-            <span>正在解码素材…</span>
+            <span>{labels.loading}</span>
           </div>
         )}
 
@@ -372,7 +480,7 @@ export function CropEditor() {
             style={cropBoxStyle}
             role="group"
             tabIndex={0}
-            aria-label="212 比 520 裁剪框：拖动移动，拖拽四角缩放，方向键微调"
+            aria-label={labels.cropInstructions}
             onPointerDown={(event) => beginDrag(event, 'move')}
             onKeyDown={handleCropKeyDown}
           >
@@ -380,6 +488,7 @@ export function CropEditor() {
             <span className="crop-grid crop-grid-v2" />
             <span className="crop-grid crop-grid-h1" />
             <span className="crop-grid crop-grid-h2" />
+
             <span
               className="crop-handle handle-nw"
               onPointerDown={(event) => beginDrag(event, 'nw')}
@@ -400,7 +509,8 @@ export function CropEditor() {
         )}
 
         <div className="stage-zoom-chip" aria-hidden="true">
-          {Math.round(crop.w * currentAsset.width)} × {Math.round(crop.h * currentAsset.height)} px
+          {Math.round(crop.w * currentAsset.width)} ×{' '}
+          {Math.round(crop.h * currentAsset.height)} px
         </div>
 
         <video
@@ -416,7 +526,8 @@ export function CropEditor() {
 
       {!isProcedural && (
         <div className="zoom-row">
-          <span className="control-label">缩放</span>
+          <span className="control-label">{labels.zoom}</span>
+
           <input
             type="range"
             className="range"
@@ -424,10 +535,13 @@ export function CropEditor() {
             max={MAX_ZOOM * 100}
             step={1}
             value={zoomPercent}
-            style={rangeStyle(((zoomPercent - 100) / (MAX_ZOOM * 100 - 100)) * 100)}
-            aria-label="裁剪缩放"
+            style={rangeStyle(
+              ((zoomPercent - 100) / (MAX_ZOOM * 100 - 100)) * 100,
+            )}
+            aria-label={labels.cropZoom}
             onChange={(event) => handleZoom(Number(event.target.value))}
           />
+
           <span className="range-value">{zoomPercent}%</span>
         </div>
       )}
@@ -437,13 +551,16 @@ export function CropEditor() {
           <span className="static-icon" aria-hidden="true">
             <Sparkles size={16} />
           </span>
+
           <div>
             <strong>
-              程序化动态模板 · {active.procedural ? getProceduralTemplateInfo(active.procedural.templateId).name : ''}
+              {labels.procedural} ·{' '}
+              {active.procedural
+                ? getProceduralTemplateInfo(active.procedural.templateId).name
+                : ''}
             </strong>
-            <span>
-              Canvas 2D 原生 212×520 实时逐帧绘制，无需裁剪；可在「程序化工坊」调整参数并输出统一 RGBA 帧序列。
-            </span>
+
+            <span>{labels.proceduralDescription}</span>
           </div>
         </div>
       ) : isDynamic ? (
@@ -453,8 +570,8 @@ export function CropEditor() {
               type="button"
               className={`play-button ${playing ? 'is-playing' : ''}`}
               onClick={() => setPlaying((value) => !value)}
-              aria-label={playing ? '暂停动态预览' : '播放动态预览'}
-              title={playing ? '暂停预览' : '播放截取区间'}
+              aria-label={playing ? labels.pause : labels.play}
+              title={playing ? labels.pausePreview : labels.playRange}
             >
               {playing ? (
                 <Pause size={14} aria-hidden="true" />
@@ -462,20 +579,24 @@ export function CropEditor() {
                 <Play size={14} aria-hidden="true" />
               )}
             </button>
+
             <div className="trim-copy">
-              <strong>动态截取</strong>
+              <strong>{labels.animatedTrim}</strong>
               <span>
-                {trimStart.toFixed(1)}s – {trimEnd.toFixed(1)}s / 共 {duration.toFixed(1)}s
+                {trimStart.toFixed(1)}s – {trimEnd.toFixed(1)}s /{' '}
+                {isEnglish ? 'Total' : 'Total'} {duration.toFixed(1)}s
               </span>
             </div>
+
             <span className={`trim-state ${playing ? 'is-playing' : ''}`}>
               <Timer size={12} aria-hidden="true" />
-              {playing ? '循环预览中' : '已暂停'}
+              {playing ? labels.looping : labels.paused}
             </span>
           </div>
 
           <div className="slider-row">
-            <label htmlFor="trim-start">截取起点</label>
+            <label htmlFor="trim-start">{labels.trimStart}</label>
+
             <input
               id="trim-start"
               type="range"
@@ -488,11 +609,13 @@ export function CropEditor() {
               style={rangeStyle(startPercent)}
               onChange={(event) => handleTrimStart(Number(event.target.value))}
             />
+
             <span className="range-value">{trimStart.toFixed(1)}s</span>
           </div>
 
           <div className="slider-row">
-            <label htmlFor="trim-duration">截取时长</label>
+            <label htmlFor="trim-duration">{labels.trimDuration}</label>
+
             <input
               id="trim-duration"
               type="range"
@@ -500,11 +623,17 @@ export function CropEditor() {
               min={minDuration}
               max={maxDuration}
               step={0.05}
-              value={Math.min(Math.max(trimDuration, minDuration), maxDuration)}
+              value={Math.min(
+                Math.max(trimDuration, minDuration),
+                maxDuration,
+              )}
               disabled={maxDuration - minDuration <= 0.001}
               style={rangeStyle(durationPercent)}
-              onChange={(event) => handleTrimDuration(Number(event.target.value))}
+              onChange={(event) =>
+                handleTrimDuration(Number(event.target.value))
+              }
             />
+
             <span className="range-value">{trimDuration.toFixed(1)}s</span>
           </div>
         </div>
@@ -513,9 +642,10 @@ export function CropEditor() {
           <span className="static-icon" aria-hidden="true">
             <Move size={16} />
           </span>
+
           <div>
-            <strong>自由构图，不做死板居中</strong>
-            <span>拖动画框移动取景，拖拽四角或滑杆缩放；体积按 212×520 转码后体积预估。</span>
+            <strong>{labels.freeComposition}</strong>
+            <span>{labels.freeCompositionDescription}</span>
           </div>
         </div>
       )}
