@@ -1,4 +1,13 @@
-import { Download, ShieldCheck, Stethoscope, WandSparkles, Watch } from 'lucide-react';
+
+import {
+  Download,
+  ShieldCheck,
+  Stethoscope,
+  WandSparkles,
+  Watch,
+  Languages,
+} from 'lucide-react';
+import { useLanguage } from '../state/LanguageContext';
 
 export type WorkspaceMode = 'workshop' | 'inspector';
 
@@ -9,7 +18,14 @@ interface HeaderProps {
   exportDisabled?: boolean;
 }
 
-export function Header({ mode, onModeChange, onExport, exportDisabled = false }: HeaderProps) {
+export function Header({
+  mode,
+  onModeChange,
+  onExport,
+  exportDisabled = false,
+}: HeaderProps) {
+  const { language, setLanguage, t } = useLanguage();
+
   return (
     <header className="app-header">
       <div className="brand">
@@ -18,13 +34,18 @@ export function Header({ mode, onModeChange, onExport, exportDisabled = false }:
             <i />
           </span>
         </span>
+
         <div className="brand-copy">
           <span className="brand-name">BandCraft</span>
-          <span className="brand-sub">小米手环 11 表盘工作台</span>
+          <span className="brand-sub">{t.brandSub}</span>
         </div>
       </div>
 
-      <nav className="mode-switch" role="tablist" aria-label="主工作区切换">
+      <nav
+        className="mode-switch"
+        role="tablist"
+        aria-label={t.navLabel}
+      >
         <button
           type="button"
           role="tab"
@@ -34,8 +55,9 @@ export function Header({ mode, onModeChange, onExport, exportDisabled = false }:
           data-testid="mode-workshop"
         >
           <WandSparkles size={15} aria-hidden="true" />
-          创作工坊
+          {t.workshop}
         </button>
+
         <button
           type="button"
           role="tab"
@@ -45,45 +67,65 @@ export function Header({ mode, onModeChange, onExport, exportDisabled = false }:
           data-testid="mode-inspector"
         >
           <Stethoscope size={15} aria-hidden="true" />
-          .face 体检与拆包
+          {t.inspector}
         </button>
       </nav>
 
       {mode === 'workshop' && (
         <div className="header-flow" aria-hidden="true">
-          <span className="flow-step is-done">01 素材</span>
+          <span className="flow-step is-done">{t.materials}</span>
           <i />
-          <span className="flow-step is-done">02 裁剪</span>
+          <span className="flow-step is-done">{t.crop}</span>
           <i />
-          <span className="flow-step is-done">03 样式</span>
+          <span className="flow-step is-done">{t.styles}</span>
           <i />
-          <span className="flow-step is-active">04 打包</span>
+          <span className="flow-step is-active">{t.exportStep}</span>
         </div>
       )}
 
       <div className="header-right">
         <span className="header-chip header-chip-device">
           <Watch size={14} aria-hidden="true" />
-          Xiaomi Band 11 · 212×520
+          {t.device}
         </span>
+
         <span className="header-chip header-chip-local">
           <ShieldCheck size={14} aria-hidden="true" />
-          纯本地处理
+          {t.local}
         </span>
+
+        <label className="language-selector">
+          <Languages size={16} aria-hidden="true" />
+          <span className="visually-hidden">{t.language}</span>
+          <select
+            value={language}
+            onChange={(event) =>
+              setLanguage(event.target.value as 'es' | 'en')
+            }
+            aria-label={t.language}
+          >
+            <option value="es">{t.spanish}</option>
+            <option value="en">{t.english}</option>
+          </select>
+        </label>
+
         {mode === 'workshop' && (
           <button
             type="button"
             className="btn btn-primary export-btn"
             onClick={onExport}
             disabled={exportDisabled}
-            title={exportDisabled ? '请先添加壁纸' : undefined}
+            title={exportDisabled ? t.addWallpaper : undefined}
           >
             <Download size={16} aria-hidden="true" />
-            导出 .face
-            <span className="export-soon">{exportDisabled ? '请先添加壁纸' : '纯前端'}</span>
+            {t.exportFace}
+            <span className="export-soon">
+              {exportDisabled ? t.addWallpaper : t.frontend}
+            </span>
           </button>
         )}
       </div>
     </header>
   );
 }
+
