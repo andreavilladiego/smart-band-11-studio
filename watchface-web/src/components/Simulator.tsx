@@ -1,287 +1,177 @@
-import { useEffect, useRef, useState } from 'react';
-import { MoonStar, MousePointerClick, Sun } from 'lucide-react';
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../domain/constants';
-import { useClock } from '../hooks/useClock';
-import { useVideoPlayer } from '../hooks/useVideoPlayer';
-import { findGifFrame, type DecodedGif } from '../media/gif';
-import { loadGifAsset, loadImage } from '../media/mediaCache';
-import { formatClock, renderWatchface, type WatchfaceFrame } from '../render/watchfaceRenderer';
-import { useToast } from '../state/ToastContext';
-import { useWorkshop } from '../state/WorkshopContext';
-import { Segmented } from './Controls';
 
-function stripExtension(name: string): string {
-  return name.replace(/\.[^./\\]+$/, '');
+import {
+  createContext,
+  useContext,
+  useState,
+  type ReactNode,
+} from 'react';
+
+export type Language = 'es' | 'en';
+
+const translations = {
+  es: {
+    brandSub: 'Editor de esferas para Xiaomi Smart Band 11',
+    navLabel: 'Cambiar espacio de trabajo',
+    workshop: 'Taller creativo',
+    inspector: 'Inspeccionar archivo .face',
+    materials: '01 Materiales',
+    crop: '02 Recorte',
+    styles: '03 Estilos',
+    exportStep: '04 Exportación',
+    device: 'Xiaomi Band 11 · 212×520',
+    local: 'Procesamiento local',
+    exportFace: 'Exportar .face',
+    addWallpaper: 'Primero agrega una imagen',
+    frontend: 'Solo navegador',
+    language: 'Idioma',
+    spanish: 'Español',
+    english: 'Inglés',
+
+    unsupportedFiles:
+      'Solo se admiten archivos PNG, JPG, WebP, GIF, MP4, WebM y MOV.',
+    importedMedia: 'Se importaron {count} archivos GIF o de video.',
+    skippedFiles: 'Se omitieron {count} archivos no compatibles.',
+    importError: 'Ocurrió un error al importar los archivos. Inténtalo de nuevo.',
+    photoAdded: 'Imagen agregada correctamente.',
+    addWallpaperFirst: 'Primero debes agregar una imagen.',
+
+    workbenchLabel: 'Área de diseño de esferas',
+    emptyTitle: 'Aún no tienes una imagen de fondo',
+    emptyDescription:
+      'Importa tus fotografías, GIF o videos, o utiliza nuestros diseños prediseñados. Todos los archivos se procesan localmente en tu navegador y no se envían a ningún servidor.',
+    gifFormats: 'GIF animados',
+    dynamicTemplates: '4 plantillas dinámicas',
+    processingFile: 'Procesando archivo...',
+    selectFile: 'Seleccionar archivo',
+    createWithTemplates: 'Crear con plantillas',
+    imageNotReady:
+      'La imagen todavía no está lista. Inténtalo de nuevo en unos momentos.',
+    layoutApplied: 'Análisis de composición aplicado: {explanation}',
+    layoutError: 'No se pudo analizar la composición. Inténtalo nuevamente.',
+
+    simulatorLabel: 'Simulador de Xiaomi Smart Band 11',
+    devicePreview: 'Vista previa del dispositivo',
+    liveLocalTime: 'Hora local en tiempo real, actualizada cada segundo',
+    previewMode: 'Modo de vista previa',
+    mainWatchface: 'Esfera principal',
+    aodWatchface: 'Pantalla siempre activa (AOD)',
+    screenAria: 'Pantalla del reloj. Fondo actual: {name}. Toca para cambiar al siguiente.',
+    noWallpaper: 'Todavía no hay imágenes. Importa un archivo desde el panel derecho.',
+    addAnotherWallpaper: 'Agrega otra imagen para poder cambiar la vista previa tocando la pantalla.',
+    waitingForFiles: 'Esperando archivos',
+    switchPreview: 'Toca la pantalla para cambiar de imagen',
+    switchWallpaper: 'Cambiar imagen de vista previa',
+    previewWallpaper: 'Vista previa de {name}',
+  },
+
+  en: {
+    brandSub: 'Watch face editor for Xiaomi Smart Band 11',
+    navLabel: 'Switch workspace',
+    workshop: 'Creative workshop',
+    inspector: 'Inspect .face file',
+    materials: '01 Materials',
+    crop: '02 Crop',
+    styles: '03 Styles',
+    exportStep: '04 Export',
+    device: 'Xiaomi Band 11 · 212×520',
+    local: 'Local processing',
+    exportFace: 'Export .face',
+    addWallpaper: 'Add an image first',
+    frontend: 'Browser only',
+    language: 'Language',
+    spanish: 'Spanish',
+    english: 'English',
+
+    unsupportedFiles:
+      'Only PNG, JPG, WebP, GIF, MP4, WebM and MOV files are supported.',
+    importedMedia: '{count} GIF or video files imported.',
+    skippedFiles: '{count} unsupported files were skipped.',
+    importError: 'An error occurred while importing the files. Please try again.',
+    photoAdded: 'Image added successfully.',
+    addWallpaperFirst: 'You must add an image first.',
+
+    workbenchLabel: 'Watch face design area',
+    emptyTitle: 'You do not have a background image yet',
+    emptyDescription:
+      'Import your photos, GIFs or videos, or use our ready-made designs. All files are processed locally in your browser and are not sent to any server.',
+    gifFormats: 'Animated GIFs',
+    dynamicTemplates: '4 dynamic templates',
+    processingFile: 'Processing file...',
+    selectFile: 'Select file',
+    createWithTemplates: 'Create with templates',
+    imageNotReady:
+      'The image is not ready yet. Please try again in a few moments.',
+    layoutApplied: 'Layout analysis applied: {explanation}',
+    layoutError: 'Could not analyze the layout. Please try again.',
+
+    simulatorLabel: 'Xiaomi Smart Band 11 simulator',
+    devicePreview: 'Device preview',
+    liveLocalTime: 'Live local time, updated every second',
+    previewMode: 'Preview mode',
+    mainWatchface: 'Main watch face',
+    aodWatchface: 'Always-on display (AOD)',
+    screenAria: 'Watch screen. Current background: {name}. Tap to switch to the next one.',
+    noWallpaper: 'There are no images yet. Import a file from the right panel.',
+    addAnotherWallpaper: 'Add another image to switch the preview by tapping the screen.',
+    waitingForFiles: 'Waiting for files',
+    switchPreview: 'Tap the screen to switch images',
+    switchWallpaper: 'Switch preview image',
+    previewWallpaper: 'Preview of {name}',
+  },
+};
+
+type Translations = typeof translations.es;
+
+interface LanguageContextType {
+  language: Language;
+  setLanguage: (language: Language) => void;
+  t: Translations;
 }
 
-export function Simulator({ isActive = true }: { isActive?: boolean }) {
-  const {
-    state,
-    active,
-    setPreviewMode,
-    selectWallpaper,
-    cycleWallpaper,
-  } = useWorkshop();
-  const { notify } = useToast();
-  const clock = useClock();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+const LanguageContext = createContext<LanguageContextType | null>(null);
 
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [gif, setGif] = useState<DecodedGif | null>(null);
-  const [flash, setFlash] = useState<{ key: number; text: string } | null>(null);
-  const flashTimer = useRef<number | null>(null);
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      const savedLanguage = localStorage.getItem('bandcraft-language');
 
-  const asset = active?.asset ?? null;
-
-  useEffect(() => {
-    let cancelled = false;
-    setImage(null);
-    setGif(null);
-    if (!asset || asset.kind === 'procedural') return;
-
-    if (asset.kind === 'image') {
-      loadImage(asset.url)
-        .then((loaded) => {
-          if (!cancelled) setImage(loaded);
-        })
-        .catch(() => {
-          if (!cancelled) notify(`${asset.name} 加载失败`, 'error');
-        });
-    } else if (asset.kind === 'gif') {
-      loadGifAsset(asset)
-        .then((decoded) => {
-          if (!cancelled) setGif(decoded);
-        })
-        .catch(() => {
-          if (!cancelled) notify(`${asset.name} 解码失败`, 'error');
-        });
+      return savedLanguage === 'en' ? 'en' : 'es';
+    } catch {
+      return 'es';
     }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [asset, notify]);
-
-  const videoAsset = asset?.kind === 'video' ? asset : null;
-  const { videoRef } = useVideoPlayer(videoAsset, {
-    playing: isActive && state.previewMode === 'main',
-    start: active?.trimStart ?? 0,
-    duration: active?.trimDuration ?? 0,
   });
 
-  const latestRef = useRef({ active, image, gif, mode: state.previewMode, aodMaster: state.aodMasterEnabled });
-  latestRef.current = {
-    active,
-    image,
-    gif,
-    mode: state.previewMode,
-    aodMaster: state.aodMasterEnabled,
-  };
+  const setLanguage = (newLanguage: Language) => {
+    setLanguageState(newLanguage);
 
-  useEffect(() => {
-    if (!isActive) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let raf = 0;
-    const draw = () => {
-      const current = latestRef.current;
-      const now = new Date();
-      let frame: WatchfaceFrame | null = null;
-
-      if (current.active) {
-        const kind = current.active.asset.kind;
-        if (kind === 'procedural') {
-          frame = { proceduralTime: performance.now() / 1000 };
-        } else if (kind === 'image') {
-          frame = { image: current.image };
-        } else if (kind === 'gif') {
-          if (current.gif) {
-            const trimDuration = Math.max(0.05, current.active.trimDuration);
-            const elapsed = (performance.now() / 1000) % trimDuration;
-            const total = current.active.asset.duration ?? trimDuration;
-            const time = Math.min(Math.max(0, total - 0.001), current.active.trimStart + elapsed);
-            frame = { gifFrame: findGifFrame(current.gif, time).canvas };
-          } else {
-            frame = {};
-          }
-        } else {
-          frame = { video: videoRef.current };
-        }
-      }
-
-      renderWatchface(ctx, {
-        mode: current.mode,
-        now,
-        wallpaper: current.active,
-        frame,
-        aodActive: current.aodMaster && Boolean(current.active?.aod.enabled),
-      });
-
-      raf = requestAnimationFrame(draw);
-    };
-
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [videoRef, isActive]);
-
-  useEffect(
-    () => () => {
-      if (flashTimer.current) window.clearTimeout(flashTimer.current);
-    },
-    [],
-  );
-
-  const showFlash = (text: string) => {
-    setFlash({ key: Date.now(), text });
-    if (flashTimer.current) window.clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => setFlash(null), 1300);
-  };
-
-  const handleScreenClick = () => {
-    if (state.wallpapers.length === 0) {
-      notify('还没有壁纸，先在右侧导入素材吧', 'info');
-      return;
+    try {
+      localStorage.setItem('bandcraft-language', newLanguage);
+    } catch {
+      // El idioma seguirá funcionando aunque no se pueda guardar.
     }
-    if (state.wallpapers.length === 1) {
-      notify('再添加一张壁纸，轻点屏幕就能切换预览', 'info');
-      return;
-    }
-    const next = cycleWallpaper(1);
-    if (next) showFlash(stripExtension(next.asset.name));
   };
-
-  const currentName = active ? stripExtension(active.asset.name) : '等待导入素材';
 
   return (
-    <section className="simulator-card" aria-label="小米手环 11 真机模拟器">
-      <div className="sim-head">
-        <div className="sim-title">
-          <span className="live-dot" aria-hidden="true" />
-          设备模拟预览
-        </div>
-        <div className="sim-clock" title="实时本地时间，每秒跳动">
-          <span className="sim-clock-dot" aria-hidden="true" />
-          {formatClock(clock, true)}
-        </div>
-      </div>
-
-      <Segmented
-        ariaLabel="预览模式"
-        className="sim-mode"
-        value={state.previewMode}
-        onChange={(mode) => setPreviewMode(mode)}
-        options={[
-          {
-            value: 'main',
-            label: (
-              <>
-                <Sun size={14} aria-hidden="true" />
-                亮屏主表盘
-              </>
-            ),
-          },
-          {
-            value: 'aod',
-            label: (
-              <>
-                <MoonStar size={14} aria-hidden="true" />
-                息屏 AOD
-              </>
-            ),
-          },
-        ]}
-      />
-
-      <div className="device-stage">
-        <div className="stage-orb stage-orb-a" aria-hidden="true" />
-        <div className="stage-orb stage-orb-b" aria-hidden="true" />
-
-        <div className="device">
-          <div className="strap strap-top" aria-hidden="true">
-            <span className="strap-highlight" />
-          </div>
-
-          <div className="device-case">
-            <span className="case-slit" aria-hidden="true" />
-            <span className="case-button" aria-hidden="true" />
-            <div className="screen-frame">
-              <button
-                type="button"
-                className="watch-screen"
-                onClick={handleScreenClick}
-                aria-label={`表盘屏幕，当前壁纸 ${currentName}，轻点切换下一张壁纸`}
-              >
-                <canvas
-                  ref={canvasRef}
-                  className="watch-canvas"
-                  width={SCREEN_WIDTH}
-                  height={SCREEN_HEIGHT}
-                />
-                <span className="screen-glare" aria-hidden="true" />
-                {flash && (
-                  <span key={flash.key} className="screen-flash" aria-hidden="true">
-                    {flash.text}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="strap strap-bottom" aria-hidden="true">
-            <span className="strap-highlight" />
-            <span className="strap-hole" />
-            <span className="strap-hole" />
-            <span className="strap-hole" />
-          </div>
-        </div>
-
-        <div className="sim-caption">
-          {SCREEN_WIDTH} × {SCREEN_HEIGHT} px <i /> AMOLED <i /> Vela OS
-        </div>
-
-        <video
-          ref={videoRef}
-          className="video-engine"
-          muted
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          tabIndex={-1}
-        />
-      </div>
-
-      <div className="sim-footer">
-        <div className="sim-dots" role="tablist" aria-label="切换预览壁纸">
-          {state.wallpapers.map((wallpaper) => {
-            const isActive = wallpaper.id === active?.id;
-            return (
-              <button
-                key={wallpaper.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-label={`预览 ${stripExtension(wallpaper.asset.name)}`}
-                title={stripExtension(wallpaper.asset.name)}
-                className={`sim-dot ${isActive ? 'is-active' : ''}`}
-                onClick={() => selectWallpaper(wallpaper.id)}
-              />
-            );
-          })}
-          {state.wallpapers.length === 0 && <span className="sim-dot is-empty" aria-hidden="true" />}
-        </div>
-        <div className="sim-hint">
-          <span className="sim-current" title={currentName}>
-            {currentName}
-          </span>
-          <span className="sim-click-hint">
-            <MousePointerClick size={13} aria-hidden="true" />
-            轻点屏幕切换
-          </span>
-        </div>
-      </div>
-    </section>
+    <LanguageContext.Provider
+      value={{
+        language,
+        setLanguage,
+        t: translations[language],
+      }}
+    >
+      {children}
+    </LanguageContext.Provider>
   );
+}
+
+export function useLanguage() {
+  const context = useContext(LanguageContext);
+
+  if (!context) {
+    throw new Error(
+      'useLanguage debe utilizarse dentro de LanguageProvider',
+    );
+  }
+
+  return context;
 }
