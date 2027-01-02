@@ -14,9 +14,11 @@ import { detectAssetKind, importFiles } from './media/importMedia';
 import { evictMedia } from './media/mediaCache';
 import { useToast } from './state/ToastContext';
 import { useWorkshop } from './state/WorkshopContext';
+import { useLanguage } from './state/LanguageContext';
 
 export default function App() {
   const { state, dispatch } = useWorkshop();
+  const { t } = useLanguage();
   const { notify } = useToast();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -41,7 +43,7 @@ export default function App() {
       const skipped = incoming.length - supported.length;
 
       if (!supported.length) {
-        notify('仅支持 PNG / JPG / WebP / GIF / MP4 / WebM / MOV 素材', 'error');
+        notify(t.unsupportedFiles, 'error');
         return;
       }
 
@@ -65,7 +67,7 @@ export default function App() {
           });
 
           notify(
-            `已导入 ${otherWallpapers.length} 个 GIF / 视频素材`,
+            t.importedMedia.replace('{count}', String(otherWallpapers.length))
             'success',
           );
         }
@@ -78,12 +80,12 @@ export default function App() {
         }
 
         if (skipped > 0) {
-          notify(`已跳过 ${skipped} 个不支持的 archivos`, 'info');
+          t.skippedFiles.replace('{count}', String(skipped));
         }
 
         errors.forEach((error) => notify(error, 'error'));
       } catch {
-        notify('导入素材时发生错误，请重试', 'error');
+        notify(t.importError, 'error');
       } finally {
         setImporting(false);
       }
@@ -99,7 +101,7 @@ export default function App() {
       });
 
       setPhotoQueue((current) => current.slice(1));
-      notify('Foto agregada correctamente', 'success');
+      notify(t.photoAdded, 'success');
     },
     [dispatch, notify],
   );
@@ -179,7 +181,7 @@ export default function App() {
 
   const openExport = useCallback(() => {
     if (state.wallpapers.length === 0) {
-      notify('请先添加壁纸', 'info');
+      notify(t.addWallpaperFirst, 'info');
       return;
     }
 
