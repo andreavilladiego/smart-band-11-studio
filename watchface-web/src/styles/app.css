@@ -169,6 +169,44 @@
   color: var(--green);
 }
 
+/* Selector de idioma */
+.language-selector {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(26, 30, 27, 0.09);
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.language-selector svg {
+  color: var(--ink-3);
+  flex-shrink: 0;
+}
+
+.language-selector select {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  max-width: 90px;
+}
+
+.language-selector select option {
+  color: #222;
+  background: #fff;
+}
+
 .export-btn {
   height: 36px;
   padding: 0 8px 0 13px;
