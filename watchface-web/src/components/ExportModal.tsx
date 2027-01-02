@@ -221,12 +221,13 @@ export function ExportModal({ onClose, onInspect }: ExportModalProps) {
         if (cancelled) return;
 
         setStatusText('正在启动纯前端编码引擎…');
-        await client.load({
+                await client.load({
           width: prepared.width,
           height: prepared.height,
           baseFps: prepared.baseFps,
           title: title.trim() || 'MyFace',
           faceId: faceId.replace(/\D/g, '').slice(0, 10) || '1000000001',
+          previewWallpaperId: state.activeId,
           luaStyle: buildLuaStyle(wallpapersSnapshot[0]),
           aodMasterEnabled: state.aodMasterEnabled,
           tap,
