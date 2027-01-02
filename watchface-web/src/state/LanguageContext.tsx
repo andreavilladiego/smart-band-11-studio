@@ -48,6 +48,8 @@ const translations = {
       'La imagen todavía no está lista. Inténtalo de nuevo en unos momentos.',
     layoutApplied: 'Análisis de composición aplicado: {explanation}',
     layoutError: 'No se pudo analizar la composición. Inténtalo nuevamente.',
+    imageLoadError: 'no se pudo cargar',
+    gifDecodeError: 'no se pudo procesar el GIF',
 
     simulatorLabel: 'Simulador de Xiaomi Smart Band 11',
     devicePreview: 'Vista previa del dispositivo',
@@ -62,6 +64,7 @@ const translations = {
     switchPreview: 'Toca la pantalla para cambiar de imagen',
     switchWallpaper: 'Cambiar imagen de vista previa',
     previewWallpaper: 'Vista previa de {name}',
+    
   },
 
   en: {
@@ -103,6 +106,8 @@ const translations = {
       'The image is not ready yet. Please try again in a few moments.',
     layoutApplied: 'Layout analysis applied: {explanation}',
     layoutError: 'Could not analyze the layout. Please try again.',
+    imageLoadError: 'could not be loaded',
+    gifDecodeError: 'could not be processed',
 
     simulatorLabel: 'Xiaomi Smart Band 11 simulator',
     devicePreview: 'Device preview',
