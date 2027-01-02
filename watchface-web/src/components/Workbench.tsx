@@ -4,6 +4,7 @@ import { ImagePlus, LoaderCircle, Plus, WandSparkles } from 'lucide-react';
 import { suggestLayoutForWallpaper } from '../media/layoutEngine';
 import { useToast } from '../state/ToastContext';
 import { useWorkshop } from '../state/WorkshopContext';
+import { useLanguage } from '../state/LanguageContext';
 import { CropEditor } from './CropEditor';
 import { StorageMeter } from './StorageMeter';
 import { StylePanel } from './StylePanel';
@@ -18,64 +19,94 @@ interface WorkbenchProps {
 export function Workbench({ onPick, importing, onOpenWorkshop }: WorkbenchProps) {
   const { active, dispatch } = useWorkshop();
   const { notify } = useToast();
+  const { t } = useLanguage();
   const [layoutBusy, setLayoutBusy] = useState(false);
 
   const handleSmartLayout = async () => {
     if (!active || layoutBusy) return;
     setLayoutBusy(true);
+
     try {
       const suggestion = await suggestLayoutForWallpaper(active);
+
       if (!suggestion) {
-        notify('La imagen todavía no está lista. Inténtalo de nuevo en unos momentos.', 'error');
+        notify(t.imageNotReady, 'error');
         return;
       }
+
       dispatch({ type: 'applyLayout', id: active.id, suggestion });
-      notify(`Análisis de composición aplicado: ${suggestion.explanation}`, 'success');
+
+      notify(
+        t.layoutApplied.replace('{explanation}', suggestion.explanation),
+        'success',
+      );
     } catch {
-      notify('No se pudo analizar la composición. Inténtalo nuevamente.', 'error');
+      notify(t.layoutError, 'error');
     } finally {
       setLayoutBusy(false);
     }
   };
 
   return (
-    <section className="workbench" aria-label="Área de diseño de esferas">
-      <WallpaperRail onPick={onPick} importing={importing} onOpenWorkshop={onOpenWorkshop} />
+    <section className="workbench" aria-label={t.workbenchLabel}>
+      <WallpaperRail
+        onPick={onPick}
+        importing={importing}
+        onOpenWorkshop={onOpenWorkshop}
+      />
 
       {active ? (
         <div className="editor-grid">
           <CropEditor />
-          <StylePanel layoutBusy={layoutBusy} onSmartLayout={handleSmartLayout} />
+          <StylePanel
+            layoutBusy={layoutBusy}
+            onSmartLayout={handleSmartLayout}
+          />
         </div>
       ) : (
         <div className="empty-workspace">
           <span className="empty-art" aria-hidden="true">
             <ImagePlus size={28} />
           </span>
-          <h2>Aún no tienes una imagen de fondo</h2>
-          <p>
-            Importa tus fotografías, GIF o videos, o utiliza nuestros diseños
-            prediseñados. Todos los archivos se procesan localmente en tu
-            navegador y no se envían a ningún servidor.
-          </p>
+
+          <h2>{t.emptyTitle}</h2>
+
+          <p>{t.emptyDescription}</p>
+
           <div className="empty-tags">
             <span>PNG / JPG / WebP</span>
-            <span>GIF animados</span>
+            <span>{t.gifFormats}</span>
             <span>MP4 / WebM / MOV</span>
-            <span>4 plantillas dinámicas</span>
+            <span>{t.dynamicTemplates}</span>
           </div>
+
           <div className="empty-actions">
-            <button type="button" className="btn btn-primary" onClick={onPick} disabled={importing}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onPick}
+              disabled={importing}
+            >
               {importing ? (
-                <LoaderCircle size={16} className="spin" aria-hidden="true" />
+                <LoaderCircle
+                  size={16}
+                  className="spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <Plus size={16} aria-hidden="true" />
               )}
-              {importing ? 'Procesando archivo...' : 'Seleccionar archivo'}
+
+              {importing ? t.processingFile : t.selectFile}
             </button>
-            <button type="button" className="btn btn-secondary" onClick={onOpenWorkshop}>
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onOpenWorkshop}
+            >
               <WandSparkles size={16} aria-hidden="true" />
-              Crear con plantillas
+              {t.createWithTemplates}
             </button>
           </div>
         </div>
@@ -85,3 +116,4 @@ export function Workbench({ onPick, importing, onOpenWorkshop }: WorkbenchProps)
     </section>
   );
 }
+
