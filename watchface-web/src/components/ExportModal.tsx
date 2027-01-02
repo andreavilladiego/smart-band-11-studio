@@ -227,7 +227,7 @@ export function ExportModal({ onClose, onInspect }: ExportModalProps) {
           baseFps: prepared.baseFps,
           title: title.trim() || 'MyFace',
           faceId: faceId.replace(/\D/g, '').slice(0, 10) || '1000000001',
-          previewWallpaperId: state.activeId,
+          previewWallpaperId: state.activeId ?? undefined,
           luaStyle: buildLuaStyle(wallpapersSnapshot[0]),
           aodMasterEnabled: state.aodMasterEnabled,
           tap,
