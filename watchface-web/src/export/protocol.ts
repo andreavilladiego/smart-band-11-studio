@@ -30,14 +30,13 @@ export interface LoadRequest {
   baseFps: number;
   title: string;
   faceId: string;
-  /** 兼容旧协议的默认样式；优先使用每张壁纸自己的 style。 */
+  /** Identificador del diseño seleccionado para generar la vista previa interna del archivo .face. */
+  previewWallpaperId?: string;
   luaStyle?: LuaStyleOptions;
   aodMasterEnabled?: boolean;
-  /** 点击交互：auto（多壁纸自动切壁纸）/ none / cycle / info / anim */
   tap?: TapAction;
   wallpapers: WorkerWallpaperInput[];
 }
-
 export interface SmartRequest {
   type: 'smart';
   requestId: number;
