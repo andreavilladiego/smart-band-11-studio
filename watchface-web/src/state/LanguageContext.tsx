@@ -48,8 +48,6 @@ const translations = {
       'La imagen todavía no está lista. Inténtalo de nuevo en unos momentos.',
     layoutApplied: 'Análisis de composición aplicado: {explanation}',
     layoutError: 'No se pudo analizar la composición. Inténtalo nuevamente.',
-    imageLoadError: 'no se pudo cargar',
-    gifDecodeError: 'no se pudo procesar el GIF',
 
     simulatorLabel: 'Simulador de Xiaomi Smart Band 11',
     devicePreview: 'Vista previa del dispositivo',
@@ -64,7 +62,27 @@ const translations = {
     switchPreview: 'Toca la pantalla para cambiar de imagen',
     switchWallpaper: 'Cambiar imagen de vista previa',
     previewWallpaper: 'Vista previa de {name}',
-    
+
+    imageLoadError: 'no se pudo cargar',
+    gifDecodeError: 'no se pudo procesar',
+
+    photoEditorTitle: 'Editar fotografía',
+    photoEditorDescription: 'Ajusta tu imagen para la esfera',
+    cancel: 'Cancelar',
+    loadingPhoto: 'Cargando fotografía...',
+    photoLoadError: 'No se pudo cargar la fotografía.',
+    dragPhotoHint: 'Arrastra la fotografía para cambiar el encuadre.',
+    rotation: 'Rotación',
+    rotateLeft: 'Girar a la izquierda',
+    rotateRight: 'Girar a la derecha',
+    left: 'Izquierda',
+    right: 'Derecha',
+    zoom: 'Zoom',
+    brightness: 'Brillo',
+    contrast: 'Contraste',
+    saturation: 'Saturación',
+    resetAdjustments: 'Restablecer ajustes',
+    confirmPhoto: 'Confirmar fotografía',
   },
 
   en: {
@@ -106,8 +124,6 @@ const translations = {
       'The image is not ready yet. Please try again in a few moments.',
     layoutApplied: 'Layout analysis applied: {explanation}',
     layoutError: 'Could not analyze the layout. Please try again.',
-    imageLoadError: 'could not be loaded',
-    gifDecodeError: 'could not be processed',
 
     simulatorLabel: 'Xiaomi Smart Band 11 simulator',
     devicePreview: 'Device preview',
@@ -122,6 +138,27 @@ const translations = {
     switchPreview: 'Tap the screen to switch images',
     switchWallpaper: 'Switch preview image',
     previewWallpaper: 'Preview of {name}',
+
+    imageLoadError: 'could not be loaded',
+    gifDecodeError: 'could not be processed',
+
+    photoEditorTitle: 'Edit photo',
+    photoEditorDescription: 'Adjust your image for the watch face',
+    cancel: 'Cancel',
+    loadingPhoto: 'Loading photo...',
+    photoLoadError: 'The photo could not be loaded.',
+    dragPhotoHint: 'Drag the photo to adjust its framing.',
+    rotation: 'Rotation',
+    rotateLeft: 'Rotate left',
+    rotateRight: 'Rotate right',
+    left: 'Left',
+    right: 'Right',
+    zoom: 'Zoom',
+    brightness: 'Brightness',
+    contrast: 'Contrast',
+    saturation: 'Saturation',
+    resetAdjustments: 'Reset adjustments',
+    confirmPhoto: 'Confirm photo',
   },
 };
 
@@ -139,7 +176,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     try {
       const savedLanguage = localStorage.getItem('bandcraft-language');
-
       return savedLanguage === 'en' ? 'en' : 'es';
     } catch {
       return 'es';
