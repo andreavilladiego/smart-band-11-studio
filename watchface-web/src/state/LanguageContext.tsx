@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -26,7 +25,16 @@ const translations = {
     language: 'Idioma',
     spanish: 'Español',
     english: 'Inglés',
+
+    unsupportedFiles:
+      'Solo se admiten archivos PNG, JPG, WebP, GIF, MP4, WebM y MOV.',
+    importedMedia: 'Se importaron {count} archivos GIF o de video.',
+    skippedFiles: 'Se omitieron {count} archivos no compatibles.',
+    importError: 'Ocurrió un error al importar los archivos. Inténtalo de nuevo.',
+    photoAdded: 'Imagen agregada correctamente.',
+    addWallpaperFirst: 'Primero debes agregar una imagen.',
   },
+
   en: {
     brandSub: 'Watch face editor for Xiaomi Smart Band 11',
     navLabel: 'Switch workspace',
@@ -44,6 +52,14 @@ const translations = {
     language: 'Language',
     spanish: 'Spanish',
     english: 'English',
+
+    unsupportedFiles:
+      'Only PNG, JPG, WebP, GIF, MP4, WebM and MOV files are supported.',
+    importedMedia: '{count} GIF or video files imported.',
+    skippedFiles: '{count} unsupported files were skipped.',
+    importError: 'An error occurred while importing the files. Please try again.',
+    photoAdded: 'Image added successfully.',
+    addWallpaperFirst: 'You must add an image first.',
   },
 };
 
