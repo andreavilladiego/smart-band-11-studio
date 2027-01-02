@@ -67,7 +67,7 @@ export default function App() {
           });
 
           notify(
-            t.importedMedia.replace('{count}', String(otherWallpapers.length))
+            t.importedMedia.replace('{count}', String(otherWallpapers.length)),
             'success',
           );
         }
@@ -80,7 +80,10 @@ export default function App() {
         }
 
         if (skipped > 0) {
-          t.skippedFiles.replace('{count}', String(skipped));
+          notify(
+            t.skippedFiles.replace('{count}', String(skipped)),
+            'info',
+          );
         }
 
         errors.forEach((error) => notify(error, 'error'));
@@ -90,7 +93,15 @@ export default function App() {
         setImporting(false);
       }
     },
-    [dispatch, importing, notify],
+    [
+      dispatch,
+      importing,
+      notify,
+      t.unsupportedFiles,
+      t.importedMedia,
+      t.skippedFiles,
+      t.importError,
+    ],
   );
 
   const handleConfirmPhoto = useCallback(
@@ -103,7 +114,7 @@ export default function App() {
       setPhotoQueue((current) => current.slice(1));
       notify(t.photoAdded, 'success');
     },
-    [dispatch, notify],
+    [dispatch, notify, t.photoAdded],
   );
 
   const handleCancelPhoto = useCallback(() => {
@@ -186,7 +197,7 @@ export default function App() {
     }
 
     setExportOpen(true);
-  }, [notify, state.wallpapers.length]);
+  }, [notify, state.wallpapers.length, t.addWallpaperFirst]);
 
   const closeExport = useCallback(() => setExportOpen(false), []);
   const openWorkshop = useCallback(() => setWorkshopOpen(true), []);
