@@ -66,6 +66,8 @@ interface WorkerSession {
   baseFps: number;
   title: string;
   faceId: string;
+  /** Identificador del diseño que se utilizará para la vista previa interna. */
+  previewWallpaperId: string | null;
   luaStyle: LuaStyleOptions;
   aodMasterEnabled: boolean;
   tap: TapAction;
@@ -381,13 +383,19 @@ async function handleLoad(request: LoadRequest): Promise<void> {
   }));
   const title = (request.title || '').trim().slice(0, 16) || 'MyFace';
   const faceId = (request.faceId || '').replace(/\D/g, '').slice(0, 10) || '1000000001';
+    const previewWallpaperId = wallpapers.some(
+    (wallpaper) => wallpaper.id === request.previewWallpaperId,
+  )
+    ? request.previewWallpaperId!
+    : wallpapers[0]?.id ?? null;
   const aodMasterEnabled = request.aodMasterEnabled ?? true;
-  session = {
+    session = {
     width: request.width,
     height: request.height,
     baseFps: Math.max(1, Math.round(request.baseFps)),
     title,
     faceId,
+    previewWallpaperId,
     luaStyle: fallbackStyle,
     aodMasterEnabled,
     tap: request.tap ?? 'auto',
@@ -560,10 +568,12 @@ async function handleExport(request: ExportRequest): Promise<void> {
     const count = frameCounts[wallpaperIndex];
     for (let frameIndex = 0; frameIndex < count; frameIndex += 1) {
       const frame = selectFrame(wallpaper, count, frameIndex);
-      if (wallpaperIndex === 0 && frameIndex === 0) {
+            if (
+        wallpaper.id === current.previewWallpaperId &&
+        frameIndex === 0
+      ) {
         firstFrameRgba = frame;
-      }
-      const name = frameFileName(wallpaperIndex, frameIndex, count, ext);
+      }      const name = frameFileName(wallpaperIndex, frameIndex, count, ext);
       const encoded = await encodeFrameWithTier(frame, current.width, current.height, tier);
       framesBytes += encoded.length;
       files.push({ name, data: encoded });
