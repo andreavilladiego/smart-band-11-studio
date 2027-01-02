@@ -265,7 +265,7 @@ export function ExportModal({ onClose, onInspect }: ExportModalProps) {
       client.terminate();
       if (clientRef.current === client) clientRef.current = null;
     };
-  }, [wallpapersSnapshot, reloadKey]);
+  }, [wallpapersSnapshot, reloadKey, state.activeId]);
 
   const effectiveFormat: ExportFormat =
     lockedFormat ??
